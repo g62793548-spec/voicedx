@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VoiceDx</title>
+  <style>
+    :root {
+      --bg: #f5f7f5;
+      --surface: #ffffff;
+      --surface2: #f0f4f0;
+      --border: #d8e4d8;
+      --green: #2d7a3a;
+      --green-light: #e8f5ea;
+      --amber: #c17f00;
+      --amber-light: #fff8e1;
+      --red: #c0392b;
+      --red-light: #fdecea;
+      --text: #1a2e1a;
+      --text-muted: #6b7c6b;
+      --shadow: rgba(0,0,0,0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── CHROME BANNER ── */
+    #chromeBanner {
+      background: var(--amber-light);
+      border-bottom: 1px solid #e8c84a;
+      color: var(--amber);
+      padding: 8px 16px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    #chromeBanner button { background: none; border: none; cursor: pointer; color: var(--amber); font-size: 1rem; }
+
+    /* ── LAYOUT ── */
+    .app-container { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+
+    .left-panel {
+      width: 50%;
+      overflow-y: auto;
+      border-right: 2px solid var(--border);
+      background: var(--surface2);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .right-panel {
+      width: 50%;
+      overflow-y: auto;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── LEFT HEADER ── */
+    .left-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 22px 14px;
+      background: var(--surface);
+      border-bottom: 2px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .logo-text { font-size: 1.3rem; font-weight: 800; color: var(--green); }
+    .logo-sub  { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+    .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
+
+    .counter-badge { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
+    #counterNum { color: var(--green); font-weight: 700; }
+    @keyframes counterFlash { 0%,100%{color:var(--green)} 50%{color:#1a5c26;font-size:0.85rem} }
+    #counterNum.flash { animation: counterFlash 0.5s ease; }
+
+    #langSelect {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      color: var(--text);
+      font-size: 0.8rem;
+      padding: 4px 8px;
+      cursor: pointer;
+      outline: none;
+      max-width: 140px;
+    }
+    #langSelect:focus { border-color: var(--green); }
+
+    /* ── SECTIONS ── */
+    .section { padding: 18px 22px; }
+    .divider  { height: 1px; background: var(--border); flex-shrink: 0; }
+
+    .section-label {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.5px; color: var(--green); margin-bottom: 3px;
+    }
+    .section-sub { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 12px; }
+
+    /* ── FIELDS ── */
+    .field { margin-bottom: 16px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .field-label { font-size: 0.82rem; font-weight: 600; color: var(--text); margin-bottom: 6px; display: block; }
+    .field-error { font-size: 0.75rem; color: var(--red); margin-top: 4px; display: none; }
+
+    input[type="number"] {
+      width: 100%; background: var(--surface);
+      border: 1.5px solid var(--border); border-radius: 8px;
+      color: var(--text); font-size: 1.05rem; font-weight: 600;
+      padding: 9px 13px; outline: none; transition: border-color 0.2s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus { border-color: var(--green); }
+
+    /* ── PILLS ── */
+    .pills { display: flex; flex-wrap: wrap; gap: 7px; }
+
+    .pill {
+      flex: 1; min-width: 60px;
+      padding: 7px 8px; border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text);
+      font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; text-align: center;
+      transition: all 0.18s; user-select: none; line-height: 1.3;
+    }
+    .pill:hover { border-color: var(--green); background: var(--green-light); }
+    .pill.active { background: var(--green); border-color: var(--green); color: #fff; }
+
+    /* ── TEXTAREA ── */
+    textarea {
+      width: 100%; min-height: 110px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 8px; color: var(--text);
+      font-size: 0.92rem; font-family: inherit;
+      padding: 11px 13px; outline: none; resize: vertical;
+      transition: border-color 0.2s; line-height: 1.6;
+    }
+    textarea::placeholder { color: var(--text-muted); }
+    textarea:focus { border-color: var(--green); }
+    .field-hint { font-size: 0.75rem; color: var(--text-muted); margin-top: 5px; }
+
+    /* ── VOICE STATUS ── */
+    #voiceStatus { display: none; align-items: center; justify-content: center; height: 22px; margin-top: 6px; }
+    #voiceStatus.active { display: flex; }
+    @keyframes wave { 0%,100%{height:3px} 50%{height:16px} }
+    .wave-bar { width: 3px; background: var(--green); border-radius: 2px; height: 3px; display: inline-block; margin: 0 2px; animation: wave 0.8s ease-in-out infinite; }
+    .wave-bar:nth-child(1){animation-delay:0s} .wave-bar:nth-child(2){animation-delay:0.2s}
+    .wave-bar:nth-child(3){animation-delay:0.4s} .wave-bar:nth-child(4){animation-delay:0.6s}
+
+    /* ── MIC BUTTON ── */
+    #micBtn {
+      width: 100%; height: 48px; border-radius: 8px;
+      border: 1.5px solid var(--green); background: var(--green-light);
+      color: var(--green); font-size: 0.9rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; margin-top: 10px;
+    }
+    #micBtn:hover { background: #d4edd7; }
+    #micBtn.recording { border-color: var(--red); background: var(--red-light); color: var(--red); animation: rec-pulse 1.2s infinite; }
+    @keyframes rec-pulse { 0%,100%{box-shadow:0 0 0 rgba(192,57,43,.15)} 50%{box-shadow:0 0 10px rgba(192,57,43,.3)} }
+
+    /* ── ANALYZE BUTTON ── */
+    #analyzeBtn {
+      width: 100%; height: 52px; border-radius: 9px; border: none;
+      background: var(--green); color: #fff;
+      font-size: 1rem; font-weight: 800;
+      cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(45,122,58,.25);
+    }
+    #analyzeBtn:hover:not(:disabled) { background: #246830; box-shadow: 0 4px 12px rgba(45,122,58,.35); }
+    #analyzeBtn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    @keyframes btn-pulse { 0%,100%{box-shadow:0 2px 8px rgba(45,122,58,.25)} 50%{box-shadow:0 0 22px rgba(45,122,58,.55)} }
+    #analyzeBtn.pulse { animation: btn-pulse 0.55s ease 4; }
+
+    .analyze-hint { text-align: center; font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; }
+    #thinkingDots { display: none; text-align: center; font-size: 0.78rem; color: var(--text-muted); margin-top: 6px; }
+
+    #errorCard {
+      display: none; margin-top: 12px; padding: 11px 14px;
+      background: var(--red-light); border: 1.5px solid rgba(192,57,43,.3);
+      border-radius: 8px; color: var(--red); font-size: 0.85rem;
+    }
+
+    @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+    .shake { animation: shake 0.35s ease; }
+
+    /* ── RIGHT PANEL — EMPTY STATE ── */
+    #emptyState {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 48px 32px; text-align: center;
+    }
+    .empty-icon { font-size: 3.5rem; margin-bottom: 16px; opacity: 0.25; }
+    .empty-title { font-size: 1.05rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+    .empty-sub   { font-size: 0.82rem; color: var(--text-muted); }
+
+    /* ── RESULTS ── */
+    #resultsPanel { display: none; flex-direction: column; }
+
+    .sev-banner {
+      padding: 18px 24px; font-size: 1.4rem; font-weight: 800;
+      border-left: 6px solid; flex-shrink: 0;
+    }
+    .sev-banner.low    { background: var(--green-light); color: var(--green); border-color: var(--green); }
+    .sev-banner.medium { background: var(--amber-light); color: var(--amber); border-color: var(--amber); }
+    .sev-banner.high   { background: var(--red-light);   color: var(--red);   border-color: var(--red); }
+
+    #emergencyAlert {
+      display: none; padding: 14px 24px;
+      background: var(--surface); border-left: 6px solid var(--red);
+      border-bottom: 1px solid var(--border);
+    }
+    #emergencyAlert.visible { display: block; }
+    .emerg-msg { color: var(--red); font-weight: 700; font-size: 0.95rem; margin-bottom: 3px; }
+    .emerg-sub { color: var(--red); font-size: 0.82rem; }
+
+    .result-section { padding: 18px 24px; border-bottom: 1px solid var(--border); }
+    .result-section:last-child { border-bottom: none; }
+    .result-section-title {
+      font-size: 0.67rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.5px; color: var(--green); margin-bottom: 12px;
+    }
+
+    .condition-item { padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .condition-item:first-child { padding-top: 0; }
+    .condition-item:last-child  { border-bottom: none; padding-bottom: 0; }
+    .condition-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+    .condition-name { font-size: 0.95rem; font-weight: 700; }
+    .likelihood-pill { font-size: 0.67rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 2px 9px; border-radius: 20px; flex-shrink: 0; }
+    .likelihood-pill.high   { background: var(--red-light);   color: var(--red); }
+    .likelihood-pill.medium { background: var(--amber-light); color: var(--amber); }
+    .likelihood-pill.low    { background: var(--green-light); color: var(--green); }
+    .condition-reasoning { font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; }
+
+    .action-item { display: flex; align-items: flex-start; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .action-item:first-child { padding-top: 0; }
+    .action-item:last-child  { border-bottom: none; padding-bottom: 0; }
+    .action-num {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--green-light); border: 2px solid var(--green);
+      color: var(--green); font-weight: 800; font-size: 0.78rem;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .action-text { font-size: 0.92rem; color: var(--text); line-height: 1.5; padding-top: 2px; }
+
+    .referral-status { font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; }
+    .referral-status.needed { color: var(--amber); }
+    .referral-status.ok     { color: var(--green); }
+    .urgency-pill { display: inline-block; padding: 3px 13px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; }
+    .urgency-pill.immediate { background: var(--red-light);   color: var(--red);         }
+    .urgency-pill.within24  { background: var(--amber-light); color: var(--amber);       }
+    .urgency-pill.within1wk { background: var(--green-light); color: var(--green);       }
+    .urgency-pill.notneed   { background: #f0f4f0;            color: var(--text-muted);  }
+
+    .reasoning-toggle { background: none; border: none; color: var(--green); cursor: pointer; font-size: 0.8rem; font-weight: 600; padding: 0; text-decoration: underline; margin-bottom: 8px; }
+    #reasoningBody { display: none; }
+    #reasoningBody.open { display: block; }
+    #reasoningText { font-size: 0.85rem; color: var(--text-muted); line-height: 1.75; font-style: italic; }
+
+    #newAnalysisBtn {
+      width: 100%; padding: 13px; border-radius: 8px;
+      border: 2px solid var(--green); background: var(--surface);
+      color: var(--green); font-size: 0.9rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s;
+    }
+    #newAnalysisBtn:hover { background: var(--green-light); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 7px 24px; text-align: center;
+      font-size: 0.7rem; color: var(--text-muted); flex-shrink: 0;
+    }
+
+    /* ── MOBILE ── */
+    @media (max-width: 768px) {
+      body { height: auto; overflow: auto; }
+      .app-container { flex-direction: column; overflow: visible; }
+      .left-panel, .right-panel { width: 100%; overflow: visible; }
+      .left-panel { border-right: none; border-bottom: 2px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Chrome warning -->
+  <div id="chromeBanner">
+    <span>⚠️ For voice input, please use Google Chrome</span>
+    <button onclick="this.parentElement.style.display='none'">✕</button>
+  </div>
+
+  <div class="app-container">
+
+    <!-- ══ LEFT PANEL ══ -->
+    <div class="left-panel">
+
+      <!-- Header -->
+      <div class="left-header">
+        <div>
+          <div class="logo-text">🩺 VoiceDx</div>
+          <div class="logo-sub" data-i18n="appSubtitle">Community Health Assistant</div>
+        </div>
+        <div class="header-right">
+          <div class="counter-badge">
+            👥 <span data-i18n="patientsHelped">Patients Helped</span>: <span id="counterNum">0</span>
+          </div>
+          <select id="langSelect" onchange="onLangChange(this.value)">
+            <option value="English">English</option>
+            <option value="Hindi">हिंदी</option>
+            <option value="Punjabi">ਪੰਜਾਬੀ</option>
+            <option value="Marathi">मराठी</option>
+            <option value="Bengali">বাংলা</option>
+            <option value="Tamil">தமிழ்</option>
+            <option value="Telugu">తెలుగు</option>
+            <option value="Kannada">ಕನ್ನಡ</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="section">
+        <div class="section-label" data-i18n="step1">Patient Details</div>
+
+        <div class="field">
+          <label class="field-label" data-i18n="patientAge">Patient Age</label>
+          <input type="number" id="age" min="0" max="120" placeholder="e.g. 34"/>
+          <div class="field-error" id="ageError"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" data-i18n="sex">Sex</label>
+          <div class="pills" id="sexPills">
+            <button class="pill active" data-val="male">👨 <span data-i18n="male">Male</span></button>
+            <button class="pill" data-val="female">👩 <span data-i18n="female">Female</span></button>
+            <button class="pill" data-val="other">⚧ <span data-i18n="other">Other</span></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" data-i18n="duration">How long sick?</label>
+          <div class="pills" id="durationPills">
+            <button class="pill" data-val="hours" data-i18n="hours">Hours</button>
+            <button class="pill active" data-val="days" data-i18n="days">Days</button>
+            <button class="pill" data-val="week" data-i18n="week">1 Week</button>
+            <button class="pill" data-val="weeks" data-i18n="weeks">Weeks</button>
+            <button class="pill" data-val="months" data-i18n="months">Months</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" data-i18n="location">Location</label>
+          <div class="pills" id="settingPills">
+            <button class="pill active" data-val="rural">🌾 <span data-i18n="village">Village</span></button>
+            <button class="pill" data-val="urban">🏙️ <span data-i18n="town">Town</span></button>
+            <button class="pill" data-val="remote">🏔️ <span data-i18n="remote">Remote</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="divider"></div>
+
+      <!-- Step 2 -->
+      <div class="section">
+        <div class="section-label" data-i18n="step2">Describe Symptoms</div>
+        <div class="field">
+          <textarea id="symptoms" data-i18n-placeholder="symptomsPlaceholder"
+            placeholder="Example: Fever for 2 days, headache, cannot move neck..."></textarea>
+          <div class="field-error" id="symptomsError"></div>
+          <div id="voiceStatus">
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+          </div>
+          <div class="field-hint" data-i18n="symptomsHint">Speak or type what the patient is experiencing</div>
+        </div>
+        <button id="micBtn" data-i18n="micBtn">🎤 Tap to Speak</button>
+      </div>
+      <div class="divider"></div>
+
+      <!-- Step 3 -->
+      <div class="section">
+        <button id="analyzeBtn" data-i18n="analyzeBtn">⚡ Get Diagnosis</button>
+        <div class="analyze-hint" id="analyzeHint" data-i18n="waitHint">Takes about 10-20 seconds</div>
+        <div id="thinkingDots">Thinking . . .</div>
+        <div id="errorCard"></div>
+      </div>
+
+    </div><!-- /left-panel -->
+
+    <!-- ══ RIGHT PANEL ══ -->
+    <div class="right-panel">
+
+      <div id="emptyState">
+        <div class="empty-icon">🩺</div>
+        <div class="empty-title" data-i18n="emptyState">AI diagnosis will appear here</div>
+        <div class="empty-sub" data-i18n="emptyStateSub">Fill in patient details and tap Analyze</div>
+      </div>
+
+      <div id="resultsPanel">
+        <div id="severityBadge"></div>
+        <div id="emergencyAlert">
+          <div class="emerg-msg">🚑 <span id="emergencyMessage"></span></div>
+          <div class="emerg-sub" data-i18n="immediateReferral">Refer patient to hospital IMMEDIATELY</div>
+        </div>
+        <div class="result-section">
+          <div class="result-section-title" data-i18n="possibleConditions">Possible Conditions</div>
+          <ul id="conditionsList" style="list-style:none"></ul>
+        </div>
+        <div class="result-section">
+          <div class="result-section-title" data-i18n="whatToDo">What To Do Right Now</div>
+          <ul id="actionsList" style="list-style:none"></ul>
+        </div>
+        <div class="result-section">
+          <div class="result-section-title" data-i18n="referral">Referral</div>
+          <div id="referralInfo"></div>
+        </div>
+        <div class="result-section">
+          <div class="result-section-title" data-i18n="aiReasoning">AI Reasoning</div>
+          <button class="reasoning-toggle" id="reasoningToggle" data-i18n="showReasoning">Show reasoning</button>
+          <div id="reasoningBody"><p id="reasoningText"></p></div>
+        </div>
+        <div class="result-section">
+          <button id="newAnalysisBtn" data-i18n="newAnalysis">🔄 Analyze Another Patient</button>
+        </div>
+      </div>
+
+    </div><!-- /right-panel -->
+  </div><!-- /app-container -->
+
+  <footer><span data-i18n="footer">VoiceDx • Works without internet • Free for health workers</span></footer>
+
+  <script>
+  // ── TRANSLATIONS ────────────────────────────────────────────────────────
+  const TRANSLATIONS = {
+    English: {
+      appSubtitle:"Community Health Assistant",step1:"Patient Details",patientAge:"Patient Age",
+      sex:"Sex",male:"Male",female:"Female",other:"Other",duration:"How long sick?",
+      hours:"Hours",days:"Days",week:"1 Week",weeks:"Weeks",months:"Months",location:"Location",
+      village:"Village",town:"Town",remote:"Remote",step2:"Describe Symptoms",
+      symptomsPlaceholder:"Example: Fever for 2 days, headache, cannot move neck...",
+      symptomsHint:"Speak or type what the patient is experiencing",
+      micBtn:"🎤 Tap to Speak",analyzeBtn:"⚡ Get Diagnosis",analyzingBtn:"⏳ Analyzing...",
+      waitHint:"Takes about 10-20 seconds",demoTitle:"Try a Demo Case",
+      demoSubtitle:"See how VoiceDx works",emptyState:"AI diagnosis will appear here",
+      emptyStateSub:"Fill in patient details and tap Analyze",
+      possibleConditions:"Possible Conditions",whatToDo:"What To Do Right Now",
+      referral:"Referral",referralNeeded:"Referral Needed",noReferral:"No Referral Needed",
+      aiReasoning:"AI Reasoning",showReasoning:"Show reasoning",
+      newAnalysis:"🔄 Analyze Another Patient",patientsHelped:"Patients Helped",
+      errorNoAge:"Please enter patient age",errorNoSymptoms:"Please describe symptoms",
+      error503:"AI engine not running. Ask supervisor to start Ollama.",
+      error422:"Please check patient details and try again.",
+      errorGeneral:"Something went wrong. Please try again.",
+      immediateReferral:"Refer patient to hospital IMMEDIATELY",
+      footer:"VoiceDx • Works without internet • Free for health workers"
+    },
+    Hindi: {
+      appSubtitle:"सामुदायिक स्वास्थ्य सहायक",step1:"मरीज़ की जानकारी",patientAge:"मरीज़ की उम्र",
+      sex:"लिंग",male:"पुरुष",female:"महिला",other:"अन्य",duration:"कितने समय से बीमार?",
+      hours:"घंटे",days:"दिन",week:"1 हफ्ता",weeks:"हफ्ते",months:"महीने",location:"स्थान",
+      village:"गाँव",town:"शहर",remote:"दूरदराज",step2:"लक्षण बताएं",
+      symptomsPlaceholder:"उदाहरण: 2 दिन से बुखार, सिरदर्द, गर्दन नहीं हिला पाते...",
+      symptomsHint:"मरीज़ को क्या हो रहा है बोलें या लिखें",
+      micBtn:"🎤 बोलने के लिए दबाएं",analyzeBtn:"⚡ जांच करें",analyzingBtn:"⏳ जांच हो रही है...",
+      waitHint:"लगभग 10-20 सेकंड लगेंगे",demoTitle:"उदाहरण देखें",
+      demoSubtitle:"VoiceDx कैसे काम करता है",emptyState:"AI जांच यहाँ दिखेगी",
+      emptyStateSub:"मरीज़ की जानकारी भरें और जांच करें दबाएं",
+      possibleConditions:"संभावित बीमारियाँ",whatToDo:"अभी क्या करें",
+      referral:"रेफरल",referralNeeded:"रेफरल ज़रूरी है",noReferral:"रेफरल की ज़रूरत नहीं",
+      aiReasoning:"AI का विश्लेषण",showReasoning:"विश्लेषण दिखाएं",
+      newAnalysis:"🔄 नए मरीज़ की जांच करें",patientsHelped:"मरीज़ों की मदद हुई",
+      errorNoAge:"कृपया मरीज़ की उम्र दर्ज करें",errorNoSymptoms:"कृपया लक्षण बताएं",
+      error503:"AI इंजन नहीं चल रहा। सुपरवाइज़र से Ollama शुरू करने को कहें।",
+      error422:"कृपया मरीज़ की जानकारी जांचें और दोबारा कोशिश करें।",
+      errorGeneral:"कुछ गलत हुआ। कृपया दोबारा कोशिश करें।",
+      immediateReferral:"मरीज़ को तुरंत अस्पताल भेजें",
+      footer:"VoiceDx • बिना इंटरनेट के काम करता है • स्वास्थ्य कर्मियों के लिए मुफ़्त"
+    },
+    Punjabi: {
+      appSubtitle:"ਕਮਿਊਨਿਟੀ ਸਿਹਤ ਸਹਾਇਕ",step1:"ਮਰੀਜ਼ ਦੀ ਜਾਣਕਾਰੀ",patientAge:"ਮਰੀਜ਼ ਦੀ ਉਮਰ",
+      sex:"ਲਿੰਗ",male:"ਮਰਦ",female:"ਔਰਤ",other:"ਹੋਰ",duration:"ਕਿੰਨੇ ਸਮੇਂ ਤੋਂ ਬਿਮਾਰ?",
+      hours:"ਘੰਟੇ",days:"ਦਿਨ",week:"1 ਹਫ਼ਤਾ",weeks:"ਹਫ਼ਤੇ",months:"ਮਹੀਨੇ",location:"ਥਾਂ",
+      village:"ਪਿੰਡ",town:"ਸ਼ਹਿਰ",remote:"ਦੂਰਦਰਾਜ਼",step2:"ਲੱਛਣ ਦੱਸੋ",
+      symptomsPlaceholder:"ਉਦਾਹਰਨ: 2 ਦਿਨਾਂ ਤੋਂ ਬੁਖਾਰ, ਸਿਰਦਰਦ...",
+      symptomsHint:"ਮਰੀਜ਼ ਨੂੰ ਕੀ ਹੋ ਰਿਹਾ ਹੈ ਬੋਲੋ ਜਾਂ ਲਿਖੋ",
+      micBtn:"🎤 ਬੋਲਣ ਲਈ ਦਬਾਓ",analyzeBtn:"⚡ ਜਾਂਚ ਕਰੋ",analyzingBtn:"⏳ ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ...",
+      waitHint:"ਲਗਭਗ 10-20 ਸਕਿੰਟ ਲੱਗਣਗੇ",demoTitle:"ਉਦਾਹਰਨ ਦੇਖੋ",
+      demoSubtitle:"VoiceDx ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ",emptyState:"AI ਜਾਂਚ ਇੱਥੇ ਦਿਖੇਗੀ",
+      emptyStateSub:"ਮਰੀਜ਼ ਦੀ ਜਾਣਕਾਰੀ ਭਰੋ ਅਤੇ ਜਾਂਚ ਕਰੋ ਦਬਾਓ",
+      possibleConditions:"ਸੰਭਾਵਿਤ ਬਿਮਾਰੀਆਂ",whatToDo:"ਹੁਣੇ ਕੀ ਕਰਨਾ ਹੈ",
+      referral:"ਰੈਫਰਲ",referralNeeded:"ਰੈਫਰਲ ਜ਼ਰੂਰੀ ਹੈ",noReferral:"ਰੈਫਰਲ ਦੀ ਲੋੜ ਨਹੀਂ",
+      aiReasoning:"AI ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ",showReasoning:"ਵਿਸ਼ਲੇਸ਼ਣ ਦਿਖਾਓ",
+      newAnalysis:"🔄 ਨਵੇਂ ਮਰੀਜ਼ ਦੀ ਜਾਂਚ ਕਰੋ",patientsHelped:"ਮਰੀਜ਼ਾਂ ਦੀ ਮਦਦ ਹੋਈ",
+      errorNoAge:"ਕਿਰਪਾ ਕਰਕੇ ਮਰੀਜ਼ ਦੀ ਉਮਰ ਦਰਜ ਕਰੋ",errorNoSymptoms:"ਕਿਰਪਾ ਕਰਕੇ ਲੱਛਣ ਦੱਸੋ",
+      error503:"AI ਇੰਜਣ ਨਹੀਂ ਚੱਲ ਰਿਹਾ।",error422:"ਕਿਰਪਾ ਕਰਕੇ ਮਰੀਜ਼ ਦੀ ਜਾਣਕਾਰੀ ਜਾਂਚੋ।",
+      errorGeneral:"ਕੁਝ ਗਲਤ ਹੋਇਆ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+      immediateReferral:"ਮਰੀਜ਼ ਨੂੰ ਤੁਰੰਤ ਹਸਪਤਾਲ ਭੇਜੋ",
+      footer:"VoiceDx • ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਦੇ ਕੰਮ ਕਰਦਾ ਹੈ • ਮੁਫ਼ਤ"
+    },
+    Marathi: {
+      appSubtitle:"सामुदायिक आरोग्य सहाय्यक",step1:"रुग्णाची माहिती",patientAge:"रुग्णाचे वय",
+      sex:"लिंग",male:"पुरुष",female:"स्त्री",other:"इतर",duration:"किती दिवसांपासून आजारी?",
+      hours:"तास",days:"दिवस",week:"1 आठवडा",weeks:"आठवडे",months:"महिने",location:"ठिकाण",
+      village:"गाव",town:"शहर",remote:"दुर्गम",step2:"लक्षणे सांगा",
+      symptomsPlaceholder:"उदा: 2 दिवसांपासून ताप, डोकेदुखी...",
+      symptomsHint:"रुग्णाला काय होत आहे ते बोला किंवा लिहा",
+      micBtn:"🎤 बोलण्यासाठी दाबा",analyzeBtn:"⚡ तपासणी करा",analyzingBtn:"⏳ तपासणी होत आहे...",
+      waitHint:"साधारण 10-20 सेकंद लागतील",demoTitle:"उदाहरण पहा",
+      demoSubtitle:"VoiceDx कसे काम करते",emptyState:"AI तपासणी येथे दिसेल",
+      emptyStateSub:"रुग्णाची माहिती भरा आणि तपासणी करा दाबा",
+      possibleConditions:"संभाव्य आजार",whatToDo:"आत्ता काय करावे",
+      referral:"रेफरल",referralNeeded:"रेफरल आवश्यक आहे",noReferral:"रेफरलची गरज नाही",
+      aiReasoning:"AI चे विश्लेषण",showReasoning:"विश्लेषण दाखवा",
+      newAnalysis:"🔄 नव्या रुग्णाची तपासणी करा",patientsHelped:"रुग्णांना मदत झाली",
+      errorNoAge:"कृपया रुग्णाचे वय टाका",errorNoSymptoms:"कृपया लक्षणे सांगा",
+      error503:"AI इंजिन चालू नाही.",error422:"कृपया रुग्णाची माहिती तपासा.",
+      errorGeneral:"काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.",
+      immediateReferral:"रुग्णाला तातडीने रुग्णालयात पाठवा",
+      footer:"VoiceDx • इंटरनेटशिवाय काम करते • आरोग्य कर्मचाऱ्यांसाठी मोफत"
+    },
+    Bengali: {
+      appSubtitle:"সামুদায়িক স্বাস্থ্য সহায়ক",step1:"রোগীর তথ্য",patientAge:"রোগীর বয়স",
+      sex:"লিঙ্গ",male:"পুরুষ",female:"মহিলা",other:"অন্যান্য",duration:"কতদিন ধরে অসুস্থ?",
+      hours:"ঘন্টা",days:"দিন",week:"১ সপ্তাহ",weeks:"সপ্তাহ",months:"মাস",location:"স্থান",
+      village:"গ্রাম",town:"শহর",remote:"দূরবর্তী",step2:"লক্ষণ বর্ণনা করুন",
+      symptomsPlaceholder:"উদাহরণ: ২ দিন ধরে জ্বর, মাথাব্যথা...",
+      symptomsHint:"রোগীর কী হচ্ছে তা বলুন বা লিখুন",
+      micBtn:"🎤 বলতে চাপুন",analyzeBtn:"⚡ রোগ নির্ণয় করুন",analyzingBtn:"⏳ বিশ্লেষণ হচ্ছে...",
+      waitHint:"প্রায় ১০-২০ সেকেন্ড লাগবে",demoTitle:"উদাহরণ দেখুন",
+      demoSubtitle:"VoiceDx কীভাবে কাজ করে",emptyState:"AI রোগ নির্ণয় এখানে দেখাবে",
+      emptyStateSub:"রোগীর তথ্য পূরণ করুন এবং রোগ নির্ণয় করুন চাপুন",
+      possibleConditions:"সম্ভাব্য রোগ",whatToDo:"এখনই কী করবেন",
+      referral:"রেফারেল",referralNeeded:"রেফারেল প্রয়োজন",noReferral:"রেফারেলের প্রয়োজন নেই",
+      aiReasoning:"AI বিশ্লেষণ",showReasoning:"বিশ্লেষণ দেখুন",
+      newAnalysis:"🔄 নতুন রোগী বিশ্লেষণ করুন",patientsHelped:"রোগীদের সাহায্য হয়েছে",
+      errorNoAge:"রোগীর বয়স লিখুন",errorNoSymptoms:"লক্ষণ বর্ণনা করুন",
+      error503:"AI ইঞ্জিন চলছে না।",error422:"রোগীর তথ্য যাচাই করুন।",
+      errorGeneral:"কিছু সমস্যা হয়েছে। আবার চেষ্টা করুন।",
+      immediateReferral:"রোগীকে অবিলম্বে হাসপাতালে পাঠান",
+      footer:"VoiceDx • ইন্টারনেট ছাড়া কাজ করে • বিনামূল্যে"
+    },
+    Tamil: {
+      appSubtitle:"சமூக சுகாதார உதவியாளர்",step1:"நோயாளி விவரங்கள்",patientAge:"நோயாளியின் வயது",
+      sex:"பாலினம்",male:"ஆண்",female:"பெண்",other:"மற்றவர்",duration:"எவ்வளவு நாளாக நோய்?",
+      hours:"மணிகள்",days:"நாட்கள்",week:"1 வாரம்",weeks:"வாரங்கள்",months:"மாதங்கள்",location:"இடம்",
+      village:"கிராமம்",town:"நகரம்",remote:"தொலைதூரம்",step2:"அறிகுறிகளை விவரிக்கவும்",
+      symptomsPlaceholder:"உதாரணம்: 2 நாளாக காய்ச்சல், தலைவலி...",
+      symptomsHint:"நோயாளிக்கு என்ன ஆகிறது என்று சொல்லுங்கள் அல்லது எழுதுங்கள்",
+      micBtn:"🎤 பேசுவதற்கு அழுத்தவும்",analyzeBtn:"⚡ நோய் கண்டறிக",analyzingBtn:"⏳ பகுப்பாய்வு நடக்கிறது...",
+      waitHint:"சுமார் 10-20 வினாடிகள் ஆகும்",demoTitle:"மாதிரி பாருங்கள்",
+      demoSubtitle:"VoiceDx எவ்வாறு செயல்படுகிறது",emptyState:"AI நோய் கண்டறிதல் இங்கே தோன்றும்",
+      emptyStateSub:"நோயாளி விவரங்களை நிரப்பி நோய் கண்டறி அழுத்தவும்",
+      possibleConditions:"சாத்தியமான நோய்கள்",whatToDo:"இப்போது என்ன செய்வது",
+      referral:"பரிந்துரை",referralNeeded:"பரிந்துரை தேவை",noReferral:"பரிந்துரை தேவையில்லை",
+      aiReasoning:"AI பகுப்பாய்வு",showReasoning:"பகுப்பாய்வு காட்டு",
+      newAnalysis:"🔄 மற்றொரு நோயாளியை பகுப்பாய்வு செய்க",patientsHelped:"நோயாளிகளுக்கு உதவி",
+      errorNoAge:"நோயாளியின் வயதை உள்ளிடவும்",errorNoSymptoms:"அறிகுறிகளை விவரிக்கவும்",
+      error503:"AI இயந்திரம் இயங்கவில்லை.",error422:"நோயாளி விவரங்களை சரிபார்க்கவும்.",
+      errorGeneral:"ஏதோ தவறு நடந்தது. மீண்டும் முயற்சிக்கவும்.",
+      immediateReferral:"நோயாளியை உடனடியாக மருத்துவமனைக்கு அனுப்புங்கள்",
+      footer:"VoiceDx • இணையமின்றி செயல்படுகிறது • இலவசம்"
+    },
+    Telugu: {
+      appSubtitle:"కమ్యూనిటీ హెల్త్ అసిస్టెంట్",step1:"రోగి వివరాలు",patientAge:"రోగి వయసు",
+      sex:"లింగం",male:"పురుషుడు",female:"స్త్రీ",other:"ఇతర",duration:"ఎంత కాలంగా అనారోగ్యం?",
+      hours:"గంటలు",days:"రోజులు",week:"1 వారం",weeks:"వారాలు",months:"నెలలు",location:"స్థానం",
+      village:"గ్రామం",town:"పట్టణం",remote:"మారుమూల",step2:"లక్షణాలు వివరించండి",
+      symptomsPlaceholder:"ఉదాహరణ: 2 రోజులుగా జ్వరం, తలనొప్పి...",
+      symptomsHint:"రోగికి ఏమి జరుగుతుందో చెప్పండి లేదా రాయండి",
+      micBtn:"🎤 మాట్లాడటానికి నొక్కండి",analyzeBtn:"⚡ రోగ నిర్ధారణ చేయండి",analyzingBtn:"⏳ విశ్లేషిస్తున్నాము...",
+      waitHint:"దాదాపు 10-20 సెకన్లు పడుతుంది",demoTitle:"ఉదాహరణ చూడండి",
+      demoSubtitle:"VoiceDx ఎలా పని చేస్తుంది",emptyState:"AI నిర్ధారణ ఇక్కడ కనిపిస్తుంది",
+      emptyStateSub:"రోగి వివరాలు నింపండి మరియు నిర్ధారణ చేయండి నొక్కండి",
+      possibleConditions:"సాధ్యమైన వ్యాధులు",whatToDo:"ఇప్పుడు ఏమి చేయాలి",
+      referral:"రెఫరల్",referralNeeded:"రెఫరల్ అవసరం",noReferral:"రెఫరల్ అవసరం లేదు",
+      aiReasoning:"AI విశ్లేషణ",showReasoning:"విశ్లేషణ చూపించు",
+      newAnalysis:"🔄 మరో రోగిని విశ్లేషించండి",patientsHelped:"రోగులకు సహాయం చేయబడింది",
+      errorNoAge:"రోగి వయసు నమోదు చేయండి",errorNoSymptoms:"లక్షణాలు వివరించండి",
+      error503:"AI ఇంజిన్ నడవడం లేదు.",error422:"రోగి వివరాలు తనిఖీ చేయండి.",
+      errorGeneral:"ఏదో తప్పు జరిగింది. మళ్ళీ ప్రయత్నించండి.",
+      immediateReferral:"రోగిని వెంటనే ఆసుపత్రికి పంపండి",
+      footer:"VoiceDx • ఇంటర్నెట్ లేకుండా పని చేస్తుంది • ఉచితం"
+    },
+    Kannada: {
+      appSubtitle:"ಸಮುದಾಯ ಆರೋಗ್ಯ ಸಹಾಯಕ",step1:"ರೋಗಿಯ ವಿವರಗಳು",patientAge:"ರೋಗಿಯ ವಯಸ್ಸು",
+      sex:"ಲಿಂಗ",male:"ಪುರುಷ",female:"ಮಹಿಳೆ",other:"ಇತರ",duration:"ಎಷ್ಟು ದಿನದಿಂದ ಅನಾರೋಗ್ಯ?",
+      hours:"ಗಂಟೆಗಳು",days:"ದಿನಗಳು",week:"1 ವಾರ",weeks:"ವಾರಗಳು",months:"ತಿಂಗಳುಗಳು",location:"ಸ್ಥಳ",
+      village:"ಹಳ್ಳಿ",town:"ನಗರ",remote:"ದೂರದ",step2:"ರೋಗ ಲಕ್ಷಣಗಳನ್ನು ವಿವರಿಸಿ",
+      symptomsPlaceholder:"ಉದಾ: 2 ದಿನದಿಂದ ಜ್ವರ, ತಲೆನೋವು...",
+      symptomsHint:"ರೋಗಿಗೆ ಏನಾಗುತ್ತಿದೆ ಎಂದು ಹೇಳಿ ಅಥವಾ ಬರೆಯಿರಿ",
+      micBtn:"🎤 ಮಾತನಾಡಲು ಒತ್ತಿ",analyzeBtn:"⚡ ರೋಗ ಪತ್ತೆ ಮಾಡಿ",analyzingBtn:"⏳ ವಿಶ್ಲೇಷಿಸಲಾಗುತ್ತಿದೆ...",
+      waitHint:"ಸುಮಾರು 10-20 ಸೆಕೆಂಡ್ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ",demoTitle:"ಉದಾಹರಣೆ ನೋಡಿ",
+      demoSubtitle:"VoiceDx ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",emptyState:"AI ರೋಗ ಪತ್ತೆ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ",
+      emptyStateSub:"ರೋಗಿಯ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ ಮತ್ತು ರೋಗ ಪತ್ತೆ ಮಾಡಿ ಒತ್ತಿ",
+      possibleConditions:"ಸಂಭಾವ್ಯ ಕಾಯಿಲೆಗಳು",whatToDo:"ಈಗ ಏನು ಮಾಡಬೇಕು",
+      referral:"ರೆಫರಲ್",referralNeeded:"ರೆಫರಲ್ ಅಗತ್ಯವಿದೆ",noReferral:"ರೆಫರಲ್ ಅಗತ್ಯವಿಲ್ಲ",
+      aiReasoning:"AI ವಿಶ್ಲೇಷಣೆ",showReasoning:"ವಿಶ್ಲೇಷಣೆ ತೋರಿಸು",
+      newAnalysis:"🔄 ಮತ್ತೊಬ್ಬ ರೋಗಿಯನ್ನು ವಿಶ್ಲೇಷಿಸಿ",patientsHelped:"ರೋಗಿಗಳಿಗೆ ಸಹಾಯ ಮಾಡಲಾಗಿದೆ",
+      errorNoAge:"ರೋಗಿಯ ವಯಸ್ಸನ್ನು ನಮೂದಿಸಿ",errorNoSymptoms:"ರೋಗ ಲಕ್ಷಣಗಳನ್ನು ವಿವರಿಸಿ",
+      error503:"AI ಇಂಜಿನ್ ಚಾಲನೆಯಾಗುತ್ತಿಲ್ಲ.",error422:"ರೋಗಿಯ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.",
+      errorGeneral:"ಏನೋ ತಪ್ಪಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+      immediateReferral:"ರೋಗಿಯನ್ನು ತಕ್ಷಣ ಆಸ್ಪತ್ರೆಗೆ ಕಳುಹಿಸಿ",
+      footer:"VoiceDx • ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ • ಉಚಿತ"
+    }
+  };
+
+  const LANGUAGE_CODES = {
+    English:"en-US", Hindi:"hi-IN", Punjabi:"pa-IN", Marathi:"mr-IN",
+    Bengali:"bn-IN", Tamil:"ta-IN", Telugu:"te-IN", Kannada:"kn-IN"
+  };
+
+  // ── State ────────────────────────────────────────────────────────────────
+  let selectedLanguage = "English";
+  let selectedSex      = "male";
+  let selectedDuration = "days";
+  let selectedSetting  = "rural";
+  let currentT         = TRANSLATIONS.English;
+  let isRecording      = false;
+  let recognition      = null;
+  let finalText        = "";
+
+  // ── Chrome detection ─────────────────────────────────────────────────────
+  const isChrome = /Chrome/.test(navigator.userAgent) && /Google Inc/.test(navigator.vendor);
+  if (!isChrome) document.getElementById('chromeBanner').style.display = 'flex';
+
+  // ── Counter ──────────────────────────────────────────────────────────────
+  const counterEl = document.getElementById('counterNum');
+  let patientCount = parseInt(localStorage.getItem('voicedx_count') || '0', 10);
+  counterEl.textContent = patientCount;
+
+  function incrementCounter() {
+    patientCount++;
+    localStorage.setItem('voicedx_count', patientCount);
+    counterEl.textContent = patientCount;
+    counterEl.classList.remove('flash');
+    void counterEl.offsetWidth;
+    counterEl.classList.add('flash');
+    setTimeout(() => counterEl.classList.remove('flash'), 600);
+  }
+
+  // ── translateUI ──────────────────────────────────────────────────────────
+  function translateUI(langName) {
+    currentT = TRANSLATIONS[langName] || TRANSLATIONS.English;
+    selectedLanguage = langName;
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.dataset.i18n;
+      if (currentT[key] !== undefined) el.textContent = currentT[key];
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+      const key = el.dataset.i18nPlaceholder;
+      if (currentT[key] !== undefined) el.placeholder = currentT[key];
+    });
+
+    // Dynamic buttons — only update if not in a transient state
+    if (!isRecording) micBtn.textContent = currentT.micBtn;
+    if (!analyzeBtn.disabled) analyzeBtn.textContent = currentT.analyzeBtn;
+
+    if (isRecording && recognition) recognition.stop(); // onend restarts with new lang
+  }
+
+  function onLangChange(langName) { translateUI(langName); }
+
+  // ── Pill helpers ─────────────────────────────────────────────────────────
+  function initPills(containerId, setter) {
+    document.getElementById(containerId).querySelectorAll('.pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById(containerId).querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        setter(btn.dataset.val);
+      });
+    });
+  }
+
+  function setPillActive(containerId, value) {
+    document.getElementById(containerId).querySelectorAll('.pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.val === value);
+    });
+  }
+
+  initPills('sexPills',      v => { selectedSex      = v; });
+  initPills('durationPills', v => { selectedDuration = v; });
+  initPills('settingPills',  v => { selectedSetting  = v; });
+
+  // ── Voice input ──────────────────────────────────────────────────────────
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micBtn       = document.getElementById('micBtn');
+  const sympTextarea = document.getElementById('symptoms');
+  const voiceStatus  = document.getElementById('voiceStatus');
+
+  function setMicRecording(state) {
+    isRecording = state;
+    if (state) {
+      micBtn.classList.add('recording');
+      micBtn.textContent = '🔴 Listening... Tap to Stop';
+      voiceStatus.classList.add('active');
+    } else {
+      micBtn.classList.remove('recording');
+      micBtn.textContent = currentT.micBtn;
+      voiceStatus.classList.remove('active');
+    }
+  }
+
+  function startRecognition() {
+    recognition = new SpeechRecognition();
+    recognition.lang           = LANGUAGE_CODES[selectedLanguage] || 'en-US';
+    recognition.continuous     = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = (event) => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const t = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalText += t + " ";
+        else interim += t;
+      }
+      sympTextarea.value = finalText + interim;
+      sympTextarea.scrollTop = sympTextarea.scrollHeight;
+    };
+
+    recognition.onerror = (event) => {
+      if (event.error === 'not-allowed') alert("Please allow microphone access in your browser settings.");
+      else if (event.error === 'no-speech') alert("No speech detected. Please try again.");
+      else alert("Voice error: " + event.error);
+      setMicRecording(false); recognition = null;
+    };
+
+    recognition.onend = () => {
+      if (isRecording) {
+        recognition.lang = LANGUAGE_CODES[selectedLanguage] || 'en-US';
+        recognition.start();
+      }
+    };
+
+    recognition.start();
+  }
+
+  micBtn.addEventListener('click', () => {
+    if (!SpeechRecognition) {
+      alert("Voice input works best in Chrome browser.\nPlease type symptoms instead.");
+      return;
+    }
+    if (!isRecording) {
+      finalText = sympTextarea.value;
+      setMicRecording(true);
+      startRecognition();
+    } else {
+      setMicRecording(false);
+      if (recognition) { recognition.stop(); recognition = null; }
+    }
+  });
+
+  // ── Analyze ──────────────────────────────────────────────────────────────
+  const analyzeBtn   = document.getElementById('analyzeBtn');
+  const analyzeHint  = document.getElementById('analyzeHint');
+  const thinkingDots = document.getElementById('thinkingDots');
+  const errorCard    = document.getElementById('errorCard');
+
+  function shake(el) {
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    setTimeout(() => el.classList.remove('shake'), 400);
+  }
+
+  function showError(msg) { errorCard.textContent = msg; errorCard.style.display = 'block'; }
+  function clearError()    { errorCard.style.display = 'none'; errorCard.textContent = ''; }
+
+  function setAnalyzing(on) {
+    analyzeBtn.disabled      = on;
+    analyzeBtn.textContent   = on ? currentT.analyzingBtn : currentT.analyzeBtn;
+    analyzeHint.style.display  = on ? 'none'  : 'block';
+    thinkingDots.style.display = on ? 'block' : 'none';
+  }
+
+  async function runAnalysis() {
+    clearError();
+    document.getElementById('ageError').style.display      = 'none';
+    document.getElementById('symptomsError').style.display = 'none';
+
+    const age      = document.getElementById('age').value.trim();
+    const symptoms = sympTextarea.value.trim();
+    let valid = true;
+
+    if (!age) {
+      const el = document.getElementById('ageError');
+      el.textContent = currentT.errorNoAge; el.style.display = 'block';
+      shake(document.getElementById('age')); valid = false;
+    }
+    if (!symptoms) {
+      const el = document.getElementById('symptomsError');
+      el.textContent = currentT.errorNoSymptoms; el.style.display = 'block';
+      shake(sympTextarea); valid = false;
+    }
+    if (!valid) return;
+
+    setAnalyzing(true);
+    try {
+      const res  = await fetch('/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ age: parseInt(age, 10), sex: selectedSex,
+          duration: selectedDuration, setting: selectedSetting,
+          symptoms, language: selectedLanguage })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 503)      showError(currentT.error503);
+        else if (res.status === 422) showError(currentT.error422);
+        else                         showError(currentT.errorGeneral);
+        return;
+      }
+      renderResults(data);
+      incrementCounter();
+    } catch (_) {
+      showError(currentT.errorGeneral);
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
+  analyzeBtn.addEventListener('click', runAnalysis);
+
+  // ── Render results ───────────────────────────────────────────────────────
+  function renderResults(data) {
+    document.getElementById('emptyState').style.display  = 'none';
+    const panel = document.getElementById('resultsPanel');
+    panel.style.display       = 'flex';
+    panel.style.flexDirection = 'column';
+
+    // Severity
+    const sevMap = {
+      LOW:    { cls:'low',    text:'✅ ' + (currentT.lowRisk    || 'LOW RISK') },
+      MEDIUM: { cls:'medium', text:'⚠️ ' + (currentT.mediumRisk || 'MEDIUM RISK') },
+      HIGH:   { cls:'high',   text:'🚨 ' + (currentT.highRisk   || 'HIGH RISK') }
+    };
+    const sev = sevMap[data.severity] || sevMap.MEDIUM;
+    const badge = document.getElementById('severityBadge');
+    badge.className   = 'sev-banner ' + sev.cls;
+    badge.textContent = sev.text;
+
+    // Emergency
+    const emAlert = document.getElementById('emergencyAlert');
+    if (data.emergency) {
+      document.getElementById('emergencyMessage').textContent = data.emergencyMessage || '';
+      document.querySelector('.emerg-sub').textContent = currentT.immediateReferral;
+      emAlert.classList.add('visible');
+    } else {
+      emAlert.classList.remove('visible');
+    }
+
+    // Conditions
+    const condList = document.getElementById('conditionsList');
+    condList.innerHTML = '';
+    (data.topConditions || []).forEach(c => {
+      const lClass = (c.likelihood || '').toLowerCase();
+      const li = document.createElement('li');
+      li.className = 'condition-item';
+      li.innerHTML = `<div class="condition-row">
+        <span class="condition-name">${c.name}</span>
+        <span class="likelihood-pill ${lClass}">${c.likelihood}</span>
+      </div><div class="condition-reasoning">${c.reasoning}</div>`;
+      condList.appendChild(li);
+    });
+
+    // Actions
+    const actList = document.getElementById('actionsList');
+    actList.innerHTML = '';
+    (data.immediateActions || []).forEach((action, i) => {
+      const li = document.createElement('li');
+      li.className = 'action-item';
+      li.innerHTML = `<div class="action-num">${i + 1}</div><div class="action-text">${action}</div>`;
+      actList.appendChild(li);
+    });
+
+    // Referral
+    const urgencyClassMap = { 'Immediate':'immediate','Within 24h':'within24','Within 1 week':'within1wk','Not needed':'notneed' };
+    const urgencyClass = urgencyClassMap[data.referralUrgency] || 'notneed';
+    document.getElementById('referralInfo').innerHTML = `
+      <div class="referral-status ${data.referralNeeded ? 'needed' : 'ok'}">
+        ${data.referralNeeded ? '⚠️ ' + currentT.referralNeeded : '✅ ' + currentT.noReferral}
+      </div>
+      <span class="urgency-pill ${urgencyClass}">${data.referralUrgency}</span>`;
+
+    // Reasoning
+    document.getElementById('reasoningText').textContent = data.reasoning || '';
+    document.getElementById('reasoningBody').classList.remove('open');
+    document.getElementById('reasoningToggle').textContent = currentT.showReasoning + ' ▼';
+
+    // Update result section titles with current language
+    document.querySelector('#resultsPanel .result-section:nth-child(3) .result-section-title').textContent = currentT.possibleConditions;
+    document.querySelector('#resultsPanel .result-section:nth-child(4) .result-section-title').textContent = currentT.whatToDo;
+    document.querySelector('#resultsPanel .result-section:nth-child(5) .result-section-title').textContent = currentT.referral;
+    document.querySelector('#resultsPanel .result-section:nth-child(6) .result-section-title').textContent = currentT.aiReasoning;
+
+    // Scroll right panel to top
+    document.querySelector('.right-panel').scrollTop = 0;
+  }
+
+  // ── Reasoning toggle ─────────────────────────────────────────────────────
+  document.getElementById('reasoningToggle').addEventListener('click', () => {
+    const body   = document.getElementById('reasoningBody');
+    const toggle = document.getElementById('reasoningToggle');
+    const open   = body.classList.toggle('open');
+    toggle.textContent = open
+      ? (currentT.showReasoning + ' ▲').replace('Show', 'Hide')
+      : currentT.showReasoning + ' ▼';
+  });
+
+  // ── New analysis ─────────────────────────────────────────────────────────
+  document.getElementById('newAnalysisBtn').addEventListener('click', () => {
+    document.getElementById('resultsPanel').style.display = 'none';
+    document.getElementById('emptyState').style.display  = 'flex';
+    document.getElementById('age').value = '';
+    sympTextarea.value = '';
+    clearError();
+    document.querySelector('.left-panel').scrollTop = 0;
+  });
+  </script>
+</body>
+</html>
+
